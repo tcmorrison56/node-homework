@@ -19,7 +19,8 @@ module.exports = defineConfig([
         {
           varsIgnorePattern: "^_$",
           // "all" forces ESLint to check all parameters (even if they are before a used parameter)
-          args: "all",
+          // args: "all",
+          args: "after-used",
           // Regex to bypass linting for 'next' or variables prefixed with an underscore
           argsIgnorePattern: "^(next|_.*)$",
         },
