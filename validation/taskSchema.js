@@ -18,6 +18,8 @@ const patchTaskSchema = Joi.object({
 
 const taskQuerySchema = Joi.object({
   priority: Joi.string().valid("low", "medium", "high"),
+  overdue: Joi.boolean().not(null),
+  today: Joi.date().iso(),
 });
 
 module.exports = { taskSchema, patchTaskSchema, taskQuerySchema };

@@ -69,6 +69,18 @@ async function index(req, res) {
   const { page, limit } = value;
   const skip = (page - 1) * limit;
 
+  const { error: queryError, value: queryValue } = taskQuerySchema.validate({
+    priority: req.query.priority,
+    overdue: req.query.overdue,
+    today: req.query.today,
+  });
+  if (queryError) {
+    return res.status(400).json({
+      message: queryError.message,
+    });
+  }
+  const { priority, overdue, today } = queryValue;
+
   const whereClause = { userId: req.user.id };
   if (req.query.find) {
     whereClause.title = {
@@ -76,17 +88,14 @@ async function index(req, res) {
       mode: "insensitive",
     };
   }
-  if (req.query.priority) {
-    const { value: queryValue, error: queryError } = taskQuerySchema.validate({
-      priority: req.query.priority,
-    });
-    if (queryError) {
-      return res.status(400).json({
-        message: queryError.message,
-      });
-    }
-    const { priority } = queryValue;
+  if (priority) {
     whereClause.priority = priority;
+  }
+  if (overdue) {
+    const compareDate =
+      today || new Date(new Date().toISOString().slice(0, 10));
+    whereClause.isCompleted = false;
+    whereClause.dueDate = { lt: compareDate };
   }
 
   const tasks = await prisma.task.findMany({
