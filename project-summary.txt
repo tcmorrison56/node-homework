@@ -1,0 +1,3 @@
+Deployed back end (Render): https://node-homework-vu7n.onrender.com
+Health check: https://node-homework-vu7n.onrender.com/health
+Note: free-plan service sleeps when idle, so the first request may take a minute.
