@@ -21,6 +21,7 @@ async function comparePassword(inputPassword, storedHash) {
   return crypto.timingSafeEqual(keyBuffer, derivedKey);
 }
 
+// eslint-disable-next-line no-unused-vars
 const cookieFlags = (req) => {
   return {
     httpOnly: true,

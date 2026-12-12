@@ -1,4 +1,8 @@
-const { taskSchema, patchTaskSchema } = require("../validation/taskSchema");
+const {
+  taskSchema,
+  patchTaskSchema,
+  taskQuerySchema,
+} = require("../validation/taskSchema");
 const { paginationSchema } = require("../validation/paginationSchema");
 const prisma = require("../db/prisma");
 
@@ -66,6 +70,18 @@ async function index(req, res) {
       contains: req.query.find,
       mode: "insensitive",
     };
+  }
+  if (req.query.priority) {
+    const { value: queryValue, error: queryError } = taskQuerySchema.validate({
+      priority: req.query.priority,
+    });
+    if (queryError) {
+      return res.status(400).json({
+        message: queryError.message,
+      });
+    }
+    const { priority } = queryValue;
+    whereClause.priority = priority;
   }
 
   const tasks = await prisma.task.findMany({

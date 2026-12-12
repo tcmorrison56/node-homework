@@ -1,3 +1,5 @@
 Deployed back end (Render): https://node-homework-vu7n.onrender.com
 Health check: https://node-homework-vu7n.onrender.com/health
 Note: free-plan service sleeps when idle, so the first request may take a minute.
+
+Priority Filter: GET /api/tasks?priority=low|medium|high - allows user to filter based on priority with 3 valid values. Invalid value returns a 400.

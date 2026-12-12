@@ -14,4 +14,8 @@ const patchTaskSchema = Joi.object({
   .min(1)
   .message("No attributes to change were specified.");
 
-module.exports = { taskSchema, patchTaskSchema };
+const taskQuerySchema = Joi.object({
+  priority: Joi.string().valid("low", "medium", "high"),
+});
+
+module.exports = { taskSchema, patchTaskSchema, taskQuerySchema };
