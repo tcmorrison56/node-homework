@@ -14,10 +14,14 @@ const getOrderBy = (query) => {
     "createdAt",
     "id",
     "isCompleted",
+    "dueDate",
   ];
   const sortBy = query.sortBy || "createdAt";
   const sortDirection = query.sortDirection === "asc" ? "asc" : "desc";
 
+  if (sortBy === "dueDate") {
+    return { dueDate: { sort: sortDirection, nulls: "last" } };
+  }
   if (validSortFields.includes(sortBy)) {
     return { [sortBy]: sortDirection };
   }
@@ -36,15 +40,16 @@ async function create(req, res) {
     });
   }
 
-  const { title, isCompleted, priority } = value;
+  const { title, isCompleted, priority, dueDate } = value;
   const task = await prisma.task.create({
-    data: { title, isCompleted, priority, userId: req.user.id },
+    data: { title, isCompleted, priority, dueDate, userId: req.user.id },
     select: {
       id: true,
       title: true,
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
     },
   });
 
@@ -92,6 +97,7 @@ async function index(req, res) {
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
       User: {
         select: {
           name: true,
@@ -138,6 +144,7 @@ async function show(req, res) {
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
       User: {
         select: {
           name: true,
@@ -183,6 +190,7 @@ async function update(req, res, next) {
         isCompleted: true,
         priority: true,
         createdAt: true,
+        dueDate: true,
       },
     });
     res.status(200).json(task);
@@ -211,6 +219,7 @@ async function deleteTask(req, res, next) {
         isCompleted: true,
         priority: true,
         createdAt: true,
+        dueDate: true,
       },
     });
     res.status(200).json(task);
@@ -246,6 +255,7 @@ async function bulkCreate(req, res, next) {
       title: value.title,
       isCompleted: value.isCompleted || false,
       priority: value.priority || "medium",
+      dueDate: value.dueDate,
       userId: req.user.id,
     });
   }
