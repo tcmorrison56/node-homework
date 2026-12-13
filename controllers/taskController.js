@@ -1,4 +1,8 @@
-const { taskSchema, patchTaskSchema } = require("../validation/taskSchema");
+const {
+  taskSchema,
+  patchTaskSchema,
+  taskQuerySchema,
+} = require("../validation/taskSchema");
 const { paginationSchema } = require("../validation/paginationSchema");
 const prisma = require("../db/prisma");
 
@@ -10,10 +14,14 @@ const getOrderBy = (query) => {
     "createdAt",
     "id",
     "isCompleted",
+    "dueDate",
   ];
   const sortBy = query.sortBy || "createdAt";
   const sortDirection = query.sortDirection === "asc" ? "asc" : "desc";
 
+  if (sortBy === "dueDate") {
+    return { dueDate: { sort: sortDirection, nulls: "last" } };
+  }
   if (validSortFields.includes(sortBy)) {
     return { [sortBy]: sortDirection };
   }
@@ -32,15 +40,16 @@ async function create(req, res) {
     });
   }
 
-  const { title, isCompleted, priority } = value;
+  const { title, isCompleted, priority, dueDate } = value;
   const task = await prisma.task.create({
-    data: { title, isCompleted, priority, userId: req.user.id },
+    data: { title, isCompleted, priority, dueDate, userId: req.user.id },
     select: {
       id: true,
       title: true,
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
     },
   });
 
@@ -60,12 +69,33 @@ async function index(req, res) {
   const { page, limit } = value;
   const skip = (page - 1) * limit;
 
+  const { error: queryError, value: queryValue } = taskQuerySchema.validate({
+    priority: req.query.priority,
+    overdue: req.query.overdue,
+    today: req.query.today,
+  });
+  if (queryError) {
+    return res.status(400).json({
+      message: queryError.message,
+    });
+  }
+  const { priority, overdue, today } = queryValue;
+
   const whereClause = { userId: req.user.id };
   if (req.query.find) {
     whereClause.title = {
       contains: req.query.find,
       mode: "insensitive",
     };
+  }
+  if (priority) {
+    whereClause.priority = priority;
+  }
+  if (overdue) {
+    const compareDate =
+      today || new Date(new Date().toISOString().slice(0, 10));
+    whereClause.isCompleted = false;
+    whereClause.dueDate = { lt: compareDate };
   }
 
   const tasks = await prisma.task.findMany({
@@ -76,6 +106,7 @@ async function index(req, res) {
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
       User: {
         select: {
           name: true,
@@ -122,6 +153,7 @@ async function show(req, res) {
       isCompleted: true,
       priority: true,
       createdAt: true,
+      dueDate: true,
       User: {
         select: {
           name: true,
@@ -167,6 +199,7 @@ async function update(req, res, next) {
         isCompleted: true,
         priority: true,
         createdAt: true,
+        dueDate: true,
       },
     });
     res.status(200).json(task);
@@ -195,6 +228,7 @@ async function deleteTask(req, res, next) {
         isCompleted: true,
         priority: true,
         createdAt: true,
+        dueDate: true,
       },
     });
     res.status(200).json(task);
@@ -230,6 +264,7 @@ async function bulkCreate(req, res, next) {
       title: value.title,
       isCompleted: value.isCompleted || false,
       priority: value.priority || "medium",
+      dueDate: value.dueDate,
       userId: req.user.id,
     });
   }
