@@ -2,4 +2,72 @@ Deployed back end (Render): https://node-homework-vu7n.onrender.com
 Health check: https://node-homework-vu7n.onrender.com/health
 Note: free-plan service sleeps when idle, so the first request may take a minute.
 
-Priority Filter: GET /api/tasks?priority=low|medium|high - allows user to filter based on priority with 3 valid values. Invalid value returns a 400.
+EXTRA FEATURES: Task due dates, overdue filter, and priority filter
+
+Tasks can now have an optional due date (just a calendar date, not a time).
+The task list can be filtered to overdue tasks, filtered by
+priority, and sorted by due date.
+
+--- API changes ---
+
+1. Create a task with a due date
+   POST /api/tasks
+   Body: { "title": "Pay rent", "priority": "high", "dueDate": "2026-12-20" }
+   - dueDate is optional. Format: YYYY-MM-DD. null is also accepted.
+   - An invalid date returns 400.
+
+2. Change or remove a due date
+   PATCH /api/tasks/:id
+   Body: { "dueDate": "2026-12-25" }   changes the date
+   Body: { "dueDate": null }           removes the date
+   - Leaving dueDate out of the body leaves it unchanged.
+
+3. Bulk create with due dates
+   POST /api/tasks/bulk
+   Body: { "tasks": [ { "title": "Task one", "dueDate": "2026-12-18" },
+                      { "title": "Task two" } ] }
+
+4. Filter to overdue tasks
+   GET /api/tasks?overdue=true&today=2026-12-15
+   - Returns incomplete tasks with a due date before "today".
+     Completed tasks and tasks with no due date are never overdue.
+   - today (optional, YYYY-MM-DD) is the user's own date, sent by the
+     client. The user selects the due date based on their calender so sending their date allows
+     for a more accurate check then using a generic time like UTC.
+   - overdue=false, or leaving it out, applies no overdue filter.
+   - Invalid overdue or today values return 400.
+
+5. Filter the task list by priority
+   GET /api/tasks?priority=high
+   - Valid values: low, medium, high. Any other value returns 400.
+   - Combines with other query parameters, e.g. ?find=rent&priority=high
+
+6. Sort the task list by due date
+   GET /api/tasks?sortBy=dueDate&sortDirection=asc
+   - Tasks without a due date always appear last, in both directions.
+
+dueDate is also returned by GET /api/tasks, GET /api/tasks/:id,
+PATCH and DELETE.
+
+Note: dates are stored without a time, so responses show them as
+midnight UTC, e.g. "2026-12-20T00:00:00.000Z".
+
+--- Steps to test ---
+
+1. Log on and create four tasks:
+   - "A" due 2026-12-10, priority high
+   - "B" due 2026-12-20, priority low
+   - "C" due 2026-12-10 with "isCompleted": true
+   - "D" with no due date
+2. GET /api/tasks?overdue=true&today=2026-12-15
+   Expect only A (C is completed, B is not due yet, D has no date).
+3. GET /api/tasks?sortBy=dueDate&sortDirection=asc
+   Expect the Dec 10 tasks, then B, then D last.
+4. GET /api/tasks?priority=high
+   Expect only A.
+5. GET /api/tasks?priority=urgent and GET /api/tasks?overdue=maybe
+   Expect 400 for both.
+6. PATCH B with { "dueDate": null }, then GET it.
+   Expect dueDate: null.
+7. POST a task with { "title": "Bad date", "dueDate": "not-a-date" }
+   Expect 400.
